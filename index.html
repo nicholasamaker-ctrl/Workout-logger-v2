@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workout Logger</title>
+
+<style>
+body{
+font-family:Arial;
+background:#111;
+color:white;
+padding:20px;
+}
+
+h1,h2{
+text-align:center;
+}
+
+input,button,select{
+width:100%;
+padding:12px;
+margin:6px 0;
+border-radius:8px;
+border:none;
+font-size:16px;
+}
+
+input,select{
+background:#222;
+color:white;
+}
+
+button{
+background:#4CAF50;
+color:white;
+font-weight:bold;
+}
+
+.workout{
+background:#1e1e1e;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+}
+
+.delete{
+background:#ff4444;
+margin-top:8px;
+}
+
+.timer{
+font-size:32px;
+text-align:center;
+margin:10px;
+}
+
+.exercise-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+
+.exercise{
+background:#1e1e1e;
+padding:10px;
+border-radius:10px;
+text-align:center;
+}
+
+.exercise img{
+width:100%;
+border-radius:8px;
+}
+
+.planner-day{
+background:#1e1e1e;
+padding:10px;
+margin-top:8px;
+border-radius:8px;
+}
+
+.chatbox{
+background:#1e1e1e;
+padding:10px;
+border-radius:8px;
+height:200px;
+overflow-y:auto;
+margin-bottom:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Workout Logger</h1>
+
+<input id="exercise" placeholder="Exercise">
+<input id="sets" type="number" placeholder="Sets">
+<input id="reps" type="number" placeholder="Reps">
+<input id="weight" type="number" placeholder="Weight">
+
+<button onclick="addWorkout()">Log Workout</button>
+
+<h2>Workout History</h2>
+<div id="log"></div>
+
+<h2>Rest Timer</h2>
+
+<select id="minutes">
+<option value="1">1 Minute</option>
+<option value="2">2 Minutes</option>
+<option value="3">3 Minutes</option>
+<option value="4">4 Minutes</option>
+<option value="5">5 Minutes</option>
+<option value="6">6 Minutes</option>
+<option value="7">7 Minutes</option>
+<option value="8">8 Minutes</option>
+<option value="9">9 Minutes</option>
+<option value="10">10 Minutes</option>
+</select>
+
+<button onclick="startTimer()">Start Rest Timer</button>
+
+<div class="timer" id="timer">00:00</div>
+
+<h2>Exercise Library</h2>
+
+<div class="exercise-grid">
+
+<div class="exercise">
+<img src="https://source.unsplash.com/300x200/?bench-press">
+Bench Press
+</div>
+
+<div class="exercise">
+<img src="https://source.unsplash.com/300x200/?squat">
+Squat
+</div>
+
+<div class="exercise">
+<img src="https://source.unsplash.com/300x200/?pushups">
+Push Ups
+</div>
+
+<div class="exercise">
+<img src="https://source.unsplash.com/300x200/?pullups">
+Pull Ups
+</div>
+
+<div class="exercise">
+<img src="https://source.unsplash.com/300x200/?plank-exercise">
+Plank
+</div>
+
+<div class="exercise">
+<img src="https://source.unsplash.com/300x200/?lunges">
+Lunges
+</div>
+
+</div>
+
+<h2>Weekly Workout Planner</h2>
+
+<div id="planner"></div>
+
+<h2>Workout Chatbot</h2>
+
+<div class="chatbox" id="chatbox"></div>
+
+<input id="chatInput" placeholder="Ask a workout question...">
+<button onclick="sendChat()">Send</button>
+
+<script>
+
+let workouts = JSON.parse(localStorage.getItem("workouts")) || [];
+let plannerData = JSON.parse(localStorage.getItem("planner")) || {};
+
+function save(){
+localStorage.setItem("workouts",JSON.stringify(workouts));
+}
+
+function render(){
+let log=document.getElementById("log");
+log.innerHTML="";
+
+workouts.forEach((w,i)=>{
+
+let div=document.createElement("div");
+div.className="workout";
+
+div.innerHTML=`
+<b>${w.exercise}</b><br>
+Sets: ${w.sets} | Reps: ${w.reps} | Weight: ${w.weight}
+<br>
+<button class="delete" onclick="deleteWorkout(${i})">Delete</button>
+`;
+
+log.appendChild(div);
+
+});
+
+}
+
+function addWorkout(){
+
+let exercise=document.getElementById("exercise").value;
+let sets=document.getElementById("sets").value;
+let reps=document.getElementById("reps").value;
+let weight=document.getElementById("weight").value;
+
+if(!exercise) return;
+
+workouts.push({exercise,sets,reps,weight});
+
+save();
+render();
+
+document.getElementById("exercise").value="";
+document.getElementById("sets").value="";
+document.getElementById("reps").value="";
+document.getElementById("weight").value="";
+}
+
+function deleteWorkout(i){
+workouts.splice(i,1);
+save();
+render();
+}
+
+render();
+
+let timerInterval;
+
+function startTimer(){
+
+clearInterval(timerInterval);
+
+let minutes=document.getElementById("minutes").value;
+let seconds=minutes*60;
+
+timerInterval=setInterval(()=>{
+
+let m=Math.floor(seconds/60);
+let s=seconds%60;
+
+document.getElementById("timer").innerText=
+m.toString().padStart(2,"0")+":"+s.toString().padStart(2,"0");
+
+seconds--;
+
+if(seconds<0){
+clearInterval(timerInterval);
+alert("Rest time finished!");
+}
+
+},1000);
+
+}
+
+function loadPlanner(){
+
+let days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+let planner=document.getElementById("planner");
+
+days.forEach(day=>{
+
+let div=document.createElement("div");
+div.className="planner-day";
+
+let value=plannerData[day]||"";
+
+div.innerHTML=`
+<b>${day}</b>
+<input value="${value}" onchange="savePlanner('${day}',this.value)">
+`;
+
+planner.appendChild(div);
+
+});
+
+}
+
+function savePlanner(day,value){
+
+plannerData[day]=value;
+localStorage.setItem("planner",JSON.stringify(plannerData));
+
+}
+
+loadPlanner();
+
+function sendChat(){
+
+let input=document.getElementById("chatInput").value.toLowerCase();
+let chat=document.getElementById("chatbox");
+
+let response="Try focusing on progressive overload and good form.";
+
+if(input.includes("bench"))
+response="Bench press tip: keep your feet planted and shoulder blades tight.";
+
+if(input.includes("muscle"))
+response="To gain muscle you need progressive overload, protein, and sleep.";
+
+if(input.includes("rest"))
+response="Most strength workouts use 1–3 minutes rest between sets.";
+
+if(input.includes("soccer"))
+response="Soccer players benefit from core strength, leg power, and conditioning.";
+
+chat.innerHTML+=`<div><b>You:</b> ${input}</div>`;
+chat.innerHTML+=`<div><b>Bot:</b> ${response}</div>`;
+
+document.getElementById("chatInput").value="";
+
+chat.scrollTop=chat.scrollHeight;
+
+}
+
+</script>
+
+</body>
+</html>
